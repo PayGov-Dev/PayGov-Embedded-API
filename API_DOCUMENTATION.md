@@ -1,8 +1,8 @@
 # PayGov Integration Reference
 
-[Start here](README.md) | [Secure quickstart](#paygov-secure-quickstart) | [Request fields](#request-fields) | [Classic POST](#classic-post-compatibility) | [Support](#support)
+[Start here](README.md) | [Secure quickstart](#paygov-secure-quickstart) | [Request fields](#request-fields) | [Support](#support)
 
-Both methods start PayGov-hosted checkout; neither initial request charges a card or confirms payment. Use Secure for new integrations and classic POST only for backward compatibility.
+The Secure request starts PayGov-hosted checkout; it does not charge a card or confirm payment. Use Secure for new integrations. A short Classic POST compatibility note is retained for existing integrations.
 
 ## PayGov Secure Quickstart
 
@@ -28,6 +28,12 @@ grant_type=client_credentials&client_id=YOUR_CLIENT_ID&client_secret=URL_ENCODED
 Check that the token request succeeded and returned an `access_token`. Keep it server-side and acquire a valid token before initiating checkout; do not continue after token acquisition fails.
 
 PayGov validates the token's issuer, audience, lifetime, and signature against its Entra configuration. Audience validation is not a guarantee of caller authorization for every `ttid`; use the TID provisioned for your integration.
+
+### Token Expiration and Reacquisition
+
+The client-credentials grant does not issue a refresh token. If your server reuses access tokens, keep them only in a server-side cache and use the lifetime information returned by the token endpoint; request a replacement before the current token expires by repeating the same client-credentials request. Do not assume a fixed token lifetime. This replacement is sometimes called a token refresh, but it is a new client-credentials token acquisition, not a refresh-token exchange. See Microsoft's [client credentials flow guidance](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-client-creds-grant-flow).
+
+The [Node.js example](examples/secure/checkout.mjs) obtains a new token for each checkout and does not cache tokens. Keep the client secret and access token out of the payer's browser and application logs.
 
 ### 3. Submit the Payment Request
 
@@ -60,9 +66,8 @@ These are client safeguards confirmed by PayGov, not boundaries the handler enfo
 | Endpoint | QA | Production |
 |----------|----|------------|
 | Secure URL | `https://qa-pay.paygov.us/api/securepost.aspx` | `https://pay.paygov.us/api/securepost.aspx` |
-| Classic POST URL | `https://qa-pay.paygov.us/API/PostAPI.aspx` | `https://pay.paygov.us/api/postapi.aspx` |
 
-Both integration methods use an HTTPS form-encoded POST. Use QA for development and PayGov-approved test payments.
+Use an HTTPS form-encoded POST. Use QA for development and PayGov-approved test payments.
 
 | Setup value | Purpose |
 |-------------|---------|
@@ -71,34 +76,31 @@ Both integration methods use an HTTPS form-encoded POST. Use QA for development 
 | Scope (Secure) | PayGov-provided resource scope |
 | Client ID (Secure) | Your provisioned Entra client identifier |
 | Client Secret (Secure) | Your server-side client credential |
-| API password (classic POST) | Shared password provisioned for the TID; not needed for Secure |
 
 Use the existing Token URL unless PayGov supplies different environment-specific configuration. Do not derive scope or credentials from example values.
 
 ## Request Fields
 
-These names are the documented spelling for both methods. ASP.NET request lookups are case-insensitive; capitalization differences in the handlers are not a known validation failure.
+These are the documented field names for Secure. Send them in an `application/x-www-form-urlencoded` POST.
 
 | Field | Required for | Value |
 |-------|--------------|-------|
-| `ttid` | Both | PayGov-provided integer Transaction Type ID |
-| `paymentAmount` | Both | Payment amount computed and validated by your server |
-| `successURL` | Both | Your HTTPS browser-return URL |
+| `ttid` | Secure | PayGov-provided integer Transaction Type ID |
+| `paymentAmount` | Secure | Payment amount computed and validated by your server |
+| `successURL` | Secure | Your HTTPS browser-return URL |
 | `AccessToken` | Secure only | Access token obtained server-side |
-| `apipassword` | Classic POST only | Password provisioned for the submitted TID |
-| `orderToken` | Optional, both | Your saved order or payment-attempt reference; see [tracking your order](#tracking-your-order-with-ordertoken) |
-| `CancelURL` | Optional, both | Cancellation-return URL stored for downstream processing |
-| `FirstName`, `LastName` | Optional, both | Payer name |
-| `Address1`, `City`, `State`, `ZipCode` | Optional, both | Payer address |
-| `Phone`, `Email` | Optional, both | Payer contact details |
-| `ShippingAmount` | Optional, both | Shipping component passed to storage; downstream fee handling is not established by these handlers |
+| `orderToken` | Optional | Your saved order or payment-attempt reference; see [tracking your order](#tracking-your-order-with-ordertoken) |
+| `CancelURL` | Optional | Cancellation-return URL stored for downstream processing |
+| `FirstName`, `LastName` | Optional | Payer name |
+| `Address1`, `City`, `State`, `ZipCode` | Optional | Payer address |
+| `Phone`, `Email` | Optional | Payer contact details |
 | TID-specific fields | As supplied by PayGov | See [fields for your Transaction Type](FORM_ENTITY_REFERENCE.md) |
 
-**Client safeguards:** validate required values, amounts, and return URLs on a trusted server. The handlers check required-field presence, not non-empty values; invalid `paymentAmount` parsing becomes zero. Decimal parsing uses the server's current culture, so confirm your amount format in QA. Invalid `ShippingAmount` parsing leaves it unset.
+**Client safeguards:** validate required values, amounts, and return URLs on a trusted server. The handlers check required-field presence, not non-empty values; invalid `paymentAmount` parsing becomes zero. Decimal parsing uses the server's current culture, so confirm your amount format in QA.
 
 ### Tracking Your Order with `orderToken`
 
-`orderToken` is an optional string **your application supplies** to connect the PayGov payment request to an order, invoice, or payment attempt in your own system. PayGov does not generate it for you; both integration methods pass it to storage for downstream processing.
+`orderToken` is an optional string **your application supplies** to connect the PayGov payment request to an order, invoice, or payment attempt in your own system. PayGov does not generate it for you; the request passes it to storage for downstream processing.
 
 For example, send `orderToken=YOUR_STORED_PAYMENT_REFERENCE` alongside the payment fields. In your application:
 
@@ -122,17 +124,17 @@ The supplied handlers do not establish `postToken` expiry, single-use behavior, 
 
 ## Classic POST Compatibility
 
-Retain this method only for existing integrations. Submit a standard form POST to the Classic POST URL using the [request fields](#request-fields) and the API password provisioned for your TID.
+Classic POST is retained only for existing integrations; use Secure for new integrations. Continue using the endpoint, shared password, and fields provisioned for your integration.
 
 **A password in a browser-submitted form is visible to the user**, even if the form is generated server-side. Never put production credentials in shared HTML or public source control.
 
-Existing QA templates use placeholders and auto-submit a browser form:
+The existing QA templates use placeholders and auto-submit a browser form. They are legacy compatibility examples, not Secure templates:
 
 - [Basic form](examples/basic/basic.html)
 - [Form with payer details](examples/with-optional-fields/with-customer-info.html)
 - [Form with PayGov-supplied fields](examples/with-custom-fields/with-custom-fields.html)
 
-Replace placeholders only in a controlled test environment. These are compatibility examples, not Secure templates. Checkout initiation, browser returns, and payment confirmation have the same limits described above.
+Replace placeholders only in a controlled test environment. Checkout initiation, browser returns, and payment confirmation have the same limits described above.
 
 ## Troubleshooting
 

@@ -17,4 +17,4 @@ To add or change a field, contact PayGov Integration Support through your establ
 ## Related Guides
 
 - [Payment API reference](API_DOCUMENTATION.md)
-- [Classic POST example with supplied form fields](examples/with-custom-fields/with-custom-fields.html)
+- [Legacy form-post example with supplied fields](examples/with-custom-fields/with-custom-fields.html)

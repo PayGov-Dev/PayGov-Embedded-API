@@ -2,14 +2,13 @@
 
 Integrate your application with PayGov's hosted checkout. Your application supplies the payment request; the payer enters payment details on PayGov's payment page.
 
-**Use PayGov Secure for new integrations.** Classic POST remains available for backward compatibility.
+**Use PayGov Secure for new integrations.** Classic POST remains available for existing integrations.
 
 ## Choose Your Integration
 
 | Method | Use it for | Start here |
 |--------|------------|------------|
 | PayGov Secure | New integrations using server-side Microsoft Entra authentication | [Secure quickstart](API_DOCUMENTATION.md#paygov-secure-quickstart) |
-| Classic POST | Maintaining an existing shared-password integration | [Compatibility guide](API_DOCUMENTATION.md#classic-post-compatibility) |
 
 **Try working code:** [Secure Node.js example](examples/secure/README.md) - no packages required; runs locally against QA.
 
@@ -52,6 +51,25 @@ sequenceDiagram
 
 The client secret and access token stay on the server. Opening the payment page is not confirmation that a payment succeeded.
 
+## Fields Sent by Your Server
+
+A Secure integration sends two form-encoded requests from your server:
+
+| Request | Fields | Purpose |
+|---------|--------|---------|
+| Entra token request | `grant_type=client_credentials`, `client_id`, `client_secret`, `scope` | Obtain an access token. These values go to the token endpoint, not in the PayGov payment form. |
+| Secure payment request | `AccessToken`, `ttid`, `paymentAmount`, `successURL` | Required fields: the server-obtained token, PayGov-assigned Transaction Type ID, server-validated amount, and your HTTPS browser-return URL. |
+| Optional payment fields | `orderToken`, `CancelURL`, payer name/address/contact details | Include only the values your integration uses. `orderToken` is your own saved order reference, not an idempotency key. |
+| TID-specific fields | Exact names supplied by PayGov for your TID | Field names, required status, and formats vary by TID. Copy the supplied names exactly; do not invent or interpret them. |
+
+Use the [request field reference](API_DOCUMENTATION.md#request-fields) for the complete Secure field list and [your TID's field guide](FORM_ENTITY_REFERENCE.md) for assigned fields. Keep the token and client secret server-side, and calculate and validate payment amounts on a trusted server.
+
+### Variable Data for Your TID
+
+You can submit additional data with each payment request using the fields PayGov supplies for that TID. For example, a utility payment may include an account number, while a permit payment may include a permit number. The values can vary by payment, but the field names, requirements, and formats must match those PayGov provides for the selected TID.
+
+Include those fields alongside the standard fields in the form-encoded Secure request. Do not reuse names from another TID or change their required status; contact PayGov to add or change a field.
+
 ## Integration Steps
 
 1. Follow the [Secure quickstart](API_DOCUMENTATION.md#paygov-secure-quickstart) from your application's server.
@@ -66,8 +84,9 @@ Opening checkout is not payment confirmation. See [payment results](API_DOCUMENT
 - [Endpoints and setup values](API_DOCUMENTATION.md#endpoints-and-setup-values)
 - [Request fields](API_DOCUMENTATION.md#request-fields)
 - [Fields supplied for your TID](FORM_ENTITY_REFERENCE.md)
+- [Token expiration and reacquisition](API_DOCUMENTATION.md#token-expiration-and-reacquisition)
 - [Troubleshooting](API_DOCUMENTATION.md#troubleshooting)
 - [Go-live checklist](API_DOCUMENTATION.md#go-live-checklist)
 - [Support and PCI guidance](API_DOCUMENTATION.md#support)
 
-Classic HTML examples are linked from the compatibility guide; they are not Secure integration templates.
+Classic HTML examples remain for existing integrations; they are not Secure integration templates.
