@@ -2,7 +2,7 @@
 
 Integrate your application with PayGov's hosted checkout. Your application supplies the payment request; the payer enters payment details on PayGov's payment page.
 
-**Use PayGov Secure for new integrations.** Classic POST remains available for existing integrations; see the [compatibility note](API_DOCUMENTATION.md#classic-post-compatibility).
+**Use PayGov Secure for new integrations.** Classic POST remains available for existing integrations.
 
 ## Choose Your Integration
 
@@ -59,7 +59,7 @@ A Secure integration sends two form-encoded requests from your server:
 |---------|--------|---------|
 | Entra token request | `grant_type=client_credentials`, `client_id`, `client_secret`, `scope` | Obtain an access token. These values go to the token endpoint, not in the PayGov payment form. |
 | Secure payment request | `AccessToken`, `ttid`, `paymentAmount`, `successURL` | Required fields: the server-obtained token, PayGov-assigned Transaction Type ID, server-validated amount, and your HTTPS browser-return URL. |
-| Optional payment fields | `orderToken`, `CancelURL`, payer name/address/contact details, `ShippingAmount` | Include only the values your integration uses. `orderToken` is your own saved order reference, not an idempotency key. |
+| Optional payment fields | `orderToken`, `CancelURL`, payer name/address/contact details | Include only the values your integration uses. `orderToken` is your own saved order reference, not an idempotency key. |
 | TID-specific fields | Exact names supplied by PayGov for your TID | Field names, required status, and formats vary by TID. Copy the supplied values exactly; do not invent or interpret field names. |
 
 Use the [request field reference](API_DOCUMENTATION.md#request-fields) for the complete Secure field list and [your TID's field guide](FORM_ENTITY_REFERENCE.md) for assigned fields. Keep the token and client secret server-side, and calculate and validate payment amounts on a trusted server.

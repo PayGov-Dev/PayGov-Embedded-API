@@ -2,7 +2,7 @@
 
 [Start here](README.md) | [Secure quickstart](#paygov-secure-quickstart) | [Request fields](#request-fields) | [Support](#support)
 
-The Secure request starts PayGov-hosted checkout; it does not charge a card or confirm payment. Use Secure for new integrations. A short [Classic POST compatibility note](#classic-post-compatibility) is retained for existing integrations.
+The Secure request starts PayGov-hosted checkout; it does not charge a card or confirm payment. Use Secure for new integrations. A short Classic POST compatibility note is retained for existing integrations.
 
 ## PayGov Secure Quickstart
 
@@ -94,10 +94,9 @@ These are the documented field names for Secure. Send them in an `application/x-
 | `FirstName`, `LastName` | Optional | Payer name |
 | `Address1`, `City`, `State`, `ZipCode` | Optional | Payer address |
 | `Phone`, `Email` | Optional | Payer contact details |
-| `ShippingAmount` | Optional | Shipping component passed to storage; downstream fee handling is not established by these handlers |
 | TID-specific fields | As supplied by PayGov | See [fields for your Transaction Type](FORM_ENTITY_REFERENCE.md) |
 
-**Client safeguards:** validate required values, amounts, and return URLs on a trusted server. The handlers check required-field presence, not non-empty values; invalid `paymentAmount` parsing becomes zero. Decimal parsing uses the server's current culture, so confirm your amount format in QA. Invalid `ShippingAmount` parsing leaves it unset.
+**Client safeguards:** validate required values, amounts, and return URLs on a trusted server. The handlers check required-field presence, not non-empty values; invalid `paymentAmount` parsing becomes zero. Decimal parsing uses the server's current culture, so confirm your amount format in QA.
 
 ### Tracking Your Order with `orderToken`
 
