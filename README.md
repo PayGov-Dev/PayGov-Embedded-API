@@ -77,7 +77,7 @@ Include those fields alongside the standard fields in the form-encoded Secure re
 3. Complete a PayGov-approved sandbox payment.
 4. Arrange authoritative payment-status access before going live.
 
-Opening checkout is not payment confirmation. See [payment results](API_DOCUMENTATION.md#payment-results) for how to handle the browser return and confirm live status.
+Opening checkout is not payment confirmation. The browser return may depend on the payer returning, and a separate server-to-server postback is configuration-dependent. See [payment results](API_DOCUMENTATION.md#payment-results) for their limits and confirming live status.
 
 ## Reference
 

@@ -110,15 +110,25 @@ For example, send `orderToken=YOUR_STORED_PAYMENT_REFERENCE` alongside the payme
 
 It is not the `ttid` (payment type), `postToken` (PayGov's checkout token), or `AccessToken` (authentication token). It is also **not an idempotency key**: the supplied handlers do not enforce uniqueness or prevent duplicate payment requests when a value is reused.
 
-**Client safeguard:** use a non-sensitive reference, not names, email addresses, card details, or credentials; a downstream browser return may expose it. The initial handlers do not define a guaranteed return-query format.
+**Client safeguard:** use a non-sensitive reference, not names, email addresses, card details, or credentials; a downstream browser return or postback may expose it. The initial handlers do not define a guaranteed return-query format.
 
 ## Payment Results
 
-After hosted checkout, downstream pages may return the payer to `successURL` or use `CancelURL`. The initial handlers store these URLs and `orderToken`; they do not implement the final browser-return query string.
+### Browser return
 
-If your browser return includes `OrderId` or `orderToken`, treat them as informational correlation values, **not proof of payment**. Do not mark an order paid based on the browser return alone.
+The initial Secure and Classic POST handlers store `successURL`, `CancelURL`, and `orderToken` for downstream processing. In the reviewed payment application source, the confirmation page constructs a link to `successURL` that can include `OrderId` and `OrderToken`. Automatic redirection depends on the payment type's configuration; otherwise the payer may need to follow the return link. Other checkout flows may behave differently, and the source alone does not establish a deployed return-query contract. Confirm the behavior for your integration in QA.
 
-PayGov's authenticated status/report lookup is authoritative for live payment status. Client access and correlation instructions remain pending; arrange them through PayGov before relying on live results. This reference does not define a status endpoint, webhook, or guaranteed return-query contract.
+If the payer closes the browser before returning, your return page may never be reached. Treat return parameters as untrusted, informational correlation values, **not proof of payment**. The reviewed confirmation page also includes payment and payer information in its constructed URL; avoid logging full return URLs and handle any received data securely.
+
+### Server-to-server postback
+
+The reviewed payment application source also contains a separate, configuration-dependent server-to-server form POST to a payment type's configured postback URL. In one credit-card processing path, it can send `orderId`, `orderToken`, and other payment details after an authorized payment is saved, without waiting for the payer's return. This is separate from Classic `PostAPI.aspx`, which starts checkout.
+
+The source does not establish that this postback is enabled for your TID, covers every payment method, authenticates the sender, or guarantees delivery or retries. In that path, later integration processing can still change the payment outcome. Do not mark an invoice paid based solely on a postback. Contact PayGov to confirm availability, configuration, security, payload, and reconciliation for your integration.
+
+### Confirming payment
+
+PayGov's authenticated status/report lookup is authoritative for live payment status. Client access, API availability, documentation, and correlation instructions remain pending; arrange them through PayGov before relying on live results. In particular, confirm how to reconcile your saved `orderToken` when the payer does not return. This reference does not define a status endpoint or guarantee an automated lookup.
 
 The supplied handlers do not establish `postToken` expiry, single-use behavior, or order-token uniqueness.
 
