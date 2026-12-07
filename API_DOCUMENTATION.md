@@ -118,11 +118,44 @@ It is not the `ttid` (payment type), `postToken` (PayGov's checkout token), or `
 
 The initial Secure and Classic POST handlers store `successURL`, `CancelURL`, and `orderToken` for downstream processing. In the reviewed payment application source, the confirmation page constructs a link to `successURL` that can include `OrderId` and `OrderToken`. Automatic redirection depends on the payment type's configuration; otherwise the payer may need to follow the return link. Other checkout flows may behave differently, and the source alone does not establish a deployed return-query contract. Confirm the behavior for your integration in QA.
 
+For the reviewed confirmation-page path, the following query parameters are constructed. They are not a guarantee of fields, ordering, or formatting for every deployed flow:
+
+| Parameter | Value in the reviewed source |
+|-----------|------------------------------|
+| `OrderId` | PayGov order ID |
+| `TransId` | Payment transaction ID |
+| `authcode` | Literal `SUCCESS`; not the gateway authorization code |
+| `OrderToken` | The application-supplied order reference, if present in the session |
+| `CCNumber` | Card-number value from the payment profile |
+| `Amount` | Payment total from the payment profile |
+| `CardType` | Card type |
+| `FullName` | Cardholder name |
+| `Email` | Payer email |
+| `ServiceFee` | Service fee from the payment profile |
+| `PaymentMethod` | Payment method, with spaces removed |
+
 If the payer closes the browser before returning, your return page may never be reached. Treat return parameters as untrusted, informational correlation values, **not proof of payment**. The reviewed confirmation page also includes payment and payer information in its constructed URL; avoid logging full return URLs and handle any received data securely.
 
 ### Server-to-server postback
 
 The reviewed payment application source also contains a separate, configuration-dependent server-to-server form POST to a payment type's configured postback URL. In one credit-card processing path, it can send `orderId`, `orderToken`, and other payment details after an authorized payment is saved, without waiting for the payer's return. This is separate from Classic `PostAPI.aspx`, which starts checkout.
+
+In that reviewed path, the POST body is constructed with these fields:
+
+| Field | Value in the reviewed source |
+|-------|------------------------------|
+| `orderId` | PayGov order ID |
+| `orderToken` | Application-supplied order reference |
+| `paymentAmount` | Payment total from the payment profile |
+| `ttid` | Transaction Type ID |
+| `TransId` | Payment transaction ID |
+| `CCNumber` | Masked card-number value passed by this processing path |
+| `FullName` | Cardholder name |
+| `PaymentMethod` | Literal `CreditCard` |
+| `ServiceFee` | Service fee |
+| `Email` | Payer email |
+
+These are source-observed fields, not a confirmed contract for all payment methods or deployments. The reviewed code constructs the return query and postback body by string concatenation rather than explicitly encoding each value; confirm parsing and amount formatting with PayGov in QA. Use an opaque, URL-safe `orderToken` and protect any payment or payer data received.
 
 The source does not establish that this postback is enabled for your TID, covers every payment method, authenticates the sender, or guarantees delivery or retries. In that path, later integration processing can still change the payment outcome. Do not mark an invoice paid based solely on a postback. Contact PayGov to confirm availability, configuration, security, payload, and reconciliation for your integration.
 

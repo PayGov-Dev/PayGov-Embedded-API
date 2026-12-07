@@ -83,7 +83,9 @@ The `successURL` you provide is the payer's return address after checkout. Depen
 
 PayGov's payment application also has a separate, configuration-dependent server-to-server postback that can send payment details, including `orderToken`, without waiting for the browser return. It is not the Classic POST endpoint used to start checkout. Contact PayGov to confirm whether the postback is available for your TID and to agree on its security and delivery behavior; do not treat it alone as final payment confirmation.
 
-Use the authenticated PayGov status/report lookup to confirm live payment status before marking an order paid. Client access, automated lookup availability, and correlation instructions are pending. See [payment results](API_DOCUMENTATION.md#payment-results) for details.
+The [payment results reference](API_DOCUMENTATION.md#payment-results) lists the fields observed in each path, including order and transaction IDs, amounts, and payer information. These fields are not a guaranteed contract for every deployment; protect the data and confirm the behavior in QA.
+
+Use the authenticated PayGov status/report lookup to confirm live payment status before marking an order paid. Client access, automated lookup availability, and correlation instructions are pending.
 
 ## Reference
 
