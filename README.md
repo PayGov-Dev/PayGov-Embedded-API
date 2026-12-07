@@ -77,7 +77,13 @@ Include those fields alongside the standard fields in the form-encoded Secure re
 3. Complete a PayGov-approved sandbox payment.
 4. Arrange authoritative payment-status access before going live.
 
-Opening checkout is not payment confirmation. The browser return may depend on the payer returning, and a separate server-to-server postback is configuration-dependent. See [payment results](API_DOCUMENTATION.md#payment-results) for their limits and confirming live status.
+### Payment Results
+
+The `successURL` you provide is the payer's return address after checkout. Depending on the payment type's configuration, PayGov may redirect the browser automatically or provide a return link. The return may include your `orderToken`, but it is not proof of payment and may never reach your application if the payer closes the browser.
+
+PayGov's payment application also has a separate, configuration-dependent server-to-server postback that can send payment details, including `orderToken`, without waiting for the browser return. It is not the Classic POST endpoint used to start checkout. Contact PayGov to confirm whether the postback is available for your TID and to agree on its security and delivery behavior; do not treat it alone as final payment confirmation.
+
+Use the authenticated PayGov status/report lookup to confirm live payment status before marking an order paid. Client access, automated lookup availability, and correlation instructions are pending. See [payment results](API_DOCUMENTATION.md#payment-results) for details.
 
 ## Reference
 
